@@ -37,7 +37,7 @@ class DtMetronome() {
 
     // Propiedades
     val beatInterval: Double
-        get() = bpm.toDouble() / beats.toDouble()
+        get() = 60 / beats.toDouble()
 
     val beatsInterval: Double
         get() = beatInterval * beats.toDouble()
@@ -45,6 +45,9 @@ class DtMetronome() {
     // Helpers config
     fun secondsToBars(seconds: Double): Double {
         return seconds / beatsInterval }
+
+    fun barsToSeconds(bars: Double): Double {
+        return bars*beatsInterval }
 
     // Reset cosas
     fun _resetBeatCount() {
