@@ -1,0 +1,48 @@
+# Compilaciones locas
+*.apk
+*.ap_
+*.aab
+
+# Archivos para Davlik VM
+*.dex
+
+# Archivos Java class
+*.class
+
+# Archivos generados
+bin/
+gen/
+out/
+.gradle/
+build/
+
+# Configuración local
+local.properties
+
+# IDE
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/assetWizardSettings.xml
+.idea/codeStyles/
+.idea/gradle.xml
+.idea/shelf/
+.iml
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.enthumbs.db
+Thumbs.db
+
+# Capturas de tests de rendimiento / profiler
+captures/
+
+# External native build folder
+.cxx/
+.externalNativeBuild/
