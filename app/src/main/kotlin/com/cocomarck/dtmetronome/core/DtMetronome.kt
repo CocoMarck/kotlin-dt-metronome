@@ -1,4 +1,4 @@
-package com.cocomarck.dtmetronome
+package com.cocomarck.dtmetronome.core
 
 
 data class MetronomeSignals(
@@ -30,14 +30,14 @@ class DtMetronome() {
     var beats: Int = 4
 
     // Privados beats
-    var _currentBeat: Int = 1
+    private var currentBeat: Int = 1
 
     // Privadas DT
-    var _countDtBeat: Double = 0.0
+    private var countDtBeat: Double = 0.0
 
     // Propiedades
     val beatInterval: Double
-        get() = 60 / beats.toDouble()
+        get() = 60.0 / bpm.toDouble()
 
     val beatsInterval: Double
         get() = beatInterval * beats.toDouble()
@@ -51,8 +51,8 @@ class DtMetronome() {
 
     // Reset cosas
     fun _resetBeatCount() {
-        _currentBeat = 1
-        _countDtBeat = 0.0
+        currentBeat = 1
+        countDtBeat = 0.0
     }
     fun resetCounts() {
         _resetBeatCount()
@@ -61,19 +61,19 @@ class DtMetronome() {
     // Para el loop
     fun updateCurrentBeat(dt: Double): MetronomeSignals {
         // Cambiar beat
-        var changeBeat: Boolean = _countDtBeat >= beatInterval
+        var changeBeat: Boolean = countDtBeat >= beatInterval
         if (changeBeat) {
-            _countDtBeat = 0.0
-            _currentBeat += 1
+            countDtBeat = 0.0
+            currentBeat += 1
         }
 
-        var firstStep: Boolean = _countDtBeat == 0.0
+        var firstStep: Boolean = countDtBeat == 0.0
 
         // Delta time analizado
-        var realCountDtBeat: Double = _countDtBeat
+        var realCountDtBeat: Double = countDtBeat
 
         // Compas
-        var resetBar: Boolean = _currentBeat == beats+1
+        var resetBar: Boolean = currentBeat == beats+1
         if (resetBar) { _resetBeatCount() }
 
         // En que tempo va
@@ -81,8 +81,8 @@ class DtMetronome() {
         var isLast: Boolean = false
         var isAnother: Boolean = false
         if (firstStep) {
-            isFirst = _currentBeat == 1
-            isLast = _currentBeat == beats
+            isFirst = currentBeat == 1
+            isLast = currentBeat == beats
             isAnother = isFirst == true || isLast == true }
 
         // Un paso antes de la barra
@@ -94,11 +94,11 @@ class DtMetronome() {
             nearEndOfBar = (realCountDtBeat >= beatInterval*0.95) }
 
         // Sumar dt
-        _countDtBeat += dt
+        countDtBeat += dt
 
         // Retornar data class de signals.
         return MetronomeSignals(
-            countDt=_countDtBeat, beat=_currentBeat, changedBeat=changeBeat, resetBar=resetBar,
+            countDt=countDtBeat, beat=currentBeat, changedBeat=changeBeat, resetBar=resetBar,
             isFirstBeat=isFirst, isLastBeat=isLast, isAnotherBeat=isAnother,
             firstStepOfBeat=firstStep, nearEndOfBar=nearEndOfBar,
             stepBeforeTheBar=stepBeforeTheBar )
