@@ -49,3 +49,6 @@ captures/
 # External native build folder
 .cxx/
 .externalNativeBuild/
+
+# Java
+*.jar
