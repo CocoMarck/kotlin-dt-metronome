@@ -29,12 +29,14 @@ const val FPS_MAX: Int = 100
 class MainActivity: Activity() {
 
     private var dtMetronome: DtMetronome = DtMetronome()
+    private lateinit var dtLoop: DtLoop
     private var beatsButtons: MutableList<ImageButton> = mutableListOf()
     private lateinit var textView: TextView
 
     // Propiedades
     private val editBeats: EditText get() = findViewById<EditText>(R.id.editBeats)
     private val editBpm: EditText get() = findViewById<EditText>(R.id.editBpm)
+    private val editFps: EditText get() = findViewById<EditText>(R.id.editFps)
     private val beatsHorizontalLayout: LinearLayout
         get() = findViewById<LinearLayout>(R.id.beatsHorizontalLayout)
 
@@ -74,9 +76,16 @@ class MainActivity: Activity() {
 
         runOnUiThread {
             textView.text = (
-                    "Beat: ${signals.beat} | Beats: ${dtMetronome.beats}\n" +
-                            "CountDt: ${signals.countDt}")
+                "Beat: ${signals.beat} | Beats: ${dtMetronome.beats}\n" +
+                "CountDt: ${signals.countDt}")
         }
+    }
+
+    private fun setFps(fps: Int) {
+        val newFps = fps.coerceIn(FPS_MIN, FPS_MAX)
+        if (newFps != dtLoop.fps) {
+            dtLoop.fps = newFps
+            dtMetronome.resetCounts() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,8 +101,8 @@ class MainActivity: Activity() {
             bpm=120
             beats=4
         }
-        val dtLoop: DtLoop = DtLoop(
-            frameDuration = 1_000_000_000L / 30,
+        dtLoop = DtLoop(
+            initFps = FPS_MAX,
             onUpdate = { dt ->
                 this.update(dt) }
         )
@@ -124,6 +133,9 @@ class MainActivity: Activity() {
                     }
                 }
         })
+        editBeats.setOnFocusChangeListener( {_, hasFocus ->
+            if (!hasFocus) { editBeats.setText(dtMetronome.beats.toString()) }
+        })
         editBpm.setText(dtMetronome.bpm.toString())
         editBpm.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(
@@ -138,6 +150,22 @@ class MainActivity: Activity() {
                         dtMetronome.resetCounts() }
                     }
                 }
+        })
+        editBpm.setOnFocusChangeListener( {_, hasFocus ->
+            if (!hasFocus) { editBpm.setText(dtMetronome.bpm.toString()) }
+        })
+        editFps.setText(dtLoop.fps.toString())
+        editFps.addTextChangedListener(object: TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val value = s?.toString()?.toIntOrNull()
+                if (value != null) { setFps(value.toInt()) }
+                }
+        })
+        editFps.setOnFocusChangeListener( {_, hasFocus ->
+            if (!hasFocus) { editFps.setText(dtLoop.fps.toString()) }
         })
     }
 }
