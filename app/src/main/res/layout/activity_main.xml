@@ -1,15 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp">
 
+    <!--- x 100%, y 20% -->
     <LinearLayout
-        android:id="@+id/beatsHorizontalLayout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:id="@+id/beatsHorizontalLayout" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"
         android:orientation="horizontal">
         <!-- Para los beats -->
     </LinearLayout>
+
+    <!--- x 100%, y 80% -->
+    <GridLayout
+        android:id="@+id/gridOptionsLayout" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="4"
+        android:rowCount="2" android:columnCount="2">
+        <!-- Opcion beats -->
+        <TextView
+            android:layout_width="0dp" android:layout_height="0dp"
+            android:layout_columnWeight="1" android:layout_rowWeight="1"
+            android:gravity="center_vertical"
+            android:textSize="24sp" android:text="Beats: ">
+        </TextView>
+        <EditText
+            android:layout_width="0dp" android:layout_height="0dp"
+            android:layout_columnWeight="1" android:layout_rowWeight="1"
+            android:gravity="center" android:id="@+id/editBeats"
+            android:textSize="24sp" android:inputType="number">
+        </EditText>
+        <!--- Opción BPM -->
+        <TextView
+            android:layout_width="0dp" android:layout_height="0dp"
+            android:layout_columnWeight="1" android:layout_rowWeight="1"
+            android:gravity="center_vertical"
+            android:textSize="24sp" android:text="BPM: ">
+        </TextView>
+        <EditText
+            android:layout_width="0dp" android:layout_height="0dp"
+            android:layout_columnWeight="1" android:layout_rowWeight="1"
+            android:gravity="center" android:id="@+id/editBpm"
+            android:textSize="24sp" android:inputType="number">
+        </EditText>
+    </GridLayout>
 </LinearLayout>
