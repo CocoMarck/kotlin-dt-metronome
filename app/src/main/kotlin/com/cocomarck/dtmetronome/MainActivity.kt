@@ -10,6 +10,8 @@ import android.widget.ImageView
 import android.graphics.drawable.shapes.Shape
 import android.text.TextWatcher
 import android.text.Editable
+import android.media.ToneGenerator
+import android.media.AudioManager
 
 
 // core
@@ -29,8 +31,13 @@ const val FPS_MAX: Int = 100
 
 class MainActivity: Activity() {
 
+    val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+
+    // core
     private var dtMetronome: DtMetronome = DtMetronome()
     private lateinit var dtLoop: DtLoop
+
+    // cache
     private var beatsButtons: MutableList<ImageButton> = mutableListOf()
 
     // Propiedades
@@ -82,7 +89,12 @@ class MainActivity: Activity() {
                     button.setImageResource(R.drawable.button_on) }
                 else {
                     button.setImageResource(R.drawable.button_off) } }
-
+        }
+        // Sonido
+        if (signals.firstStepOfBeat) {
+            var soundId: Int = ToneGenerator.TONE_DTMF_1
+            if (signals.isFirstBeat) { soundId = ToneGenerator.TONE_DTMF_D }
+            toneGen.startTone(soundId, 50)
         }
     }
 
@@ -121,8 +133,7 @@ class MainActivity: Activity() {
         }
         dtLoop = DtLoop(
             initFps = FPS_MAX,
-            onUpdate = { dt ->
-                this.update(dt) }
+            onUpdate = { dt -> runOnUiThread { update(dt) } }
         )
 
         // Inicializar loop en otro hilo

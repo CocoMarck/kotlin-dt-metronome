@@ -7,22 +7,22 @@ class DtLoop(
     private val onUpdate: (Double) -> Unit = {}) {
 
     // Atributos
-    private var _frameDuration: Long = 0L
+    // Los Volatile son para asegurar que jalen en accediendolos desde otro hilo.
+    @Volatile private var _frameDuration: Long = 0L
     private var lastTime: Long = 0L
-    public var loop: Boolean = true
+    @Volatile var loop: Boolean = true
 
     // Propiedades
-    public var fps: Int = 1
+    @Volatile var fps: Int = 1
         // Para establecer el frame duration
         set(value) {
             field = value
             _frameDuration = (1_000_000_000L / value) }
         get() = field
-    public val frameDuration: Long get() = _frameDuration
+    val frameDuration: Long get() = _frameDuration
 
     // Constructor
-    init {
-        fps = initFps }
+    init { fps = initFps }
 
     // Funciones
     fun run() {
