@@ -6,6 +6,7 @@ import android.widget.TextView
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.EditText
+import android.widget.ImageView
 import android.graphics.drawable.shapes.Shape
 import android.text.TextWatcher
 import android.text.Editable
@@ -31,7 +32,6 @@ class MainActivity: Activity() {
     private var dtMetronome: DtMetronome = DtMetronome()
     private lateinit var dtLoop: DtLoop
     private var beatsButtons: MutableList<ImageButton> = mutableListOf()
-    private lateinit var textView: TextView
 
     // Propiedades
     private val editBeats: EditText get() = findViewById<EditText>(R.id.editBeats)
@@ -42,9 +42,19 @@ class MainActivity: Activity() {
 
     // Funciones
     private fun buildBeatsButtons() {
+        val margin = (8 * resources.displayMetrics.density).toInt() // 8dp
         for (i: Int in 1..dtMetronome.beats){
             val button = ImageButton(this)
-            button.setBackgroundResource( (R.drawable.button_off) )
+            button.apply{
+                setImageResource( R.drawable.button_off )
+                background = null
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = true
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply{
+                    setMargins(margin,margin,margin,margin)}
+            }
             beatsButtons.add( button ) }
     }
     private fun removeBeatsButtons(){
@@ -63,40 +73,48 @@ class MainActivity: Activity() {
         // Dependencias: `beatButtons` existentes.
         val signals: MetronomeSignals = dtMetronome.update(dt)
 
-        // Cambiar color
+        // Cambiar color (Esto podria ser una func).
         if (signals.firstStepOfBeat && (beatsButtons.size == dtMetronome.beats)) {
             for (i: Int in 1..beatsButtons.size) {
+                // Necesario que los resource de botones sean del mismo size xy.
                 val button: ImageButton = beatsButtons[i-1]
                 if (i == signals.beat) {
-                    button.setBackgroundResource(R.drawable.button_on) }
+                    button.setImageResource(R.drawable.button_on) }
                 else {
-                    button.setBackgroundResource(R.drawable.button_off) } }
+                    button.setImageResource(R.drawable.button_off) } }
 
-        }
-
-        runOnUiThread {
-            textView.text = (
-                "Beat: ${signals.beat} | Beats: ${dtMetronome.beats}\n" +
-                "CountDt: ${signals.countDt}")
         }
     }
 
-    private fun setFps(fps: Int) {
+    fun setFps(fps: Int) {
         val newFps = fps.coerceIn(FPS_MIN, FPS_MAX)
         if (newFps != dtLoop.fps) {
             dtLoop.fps = newFps
             dtMetronome.resetCounts() }
     }
+    fun setBpm(bpm: Int) {
+        val newBpm = bpm.coerceIn(BPM_MIN, BPM_MAX)
+        if (newBpm != dtMetronome.bpm) {
+            dtMetronome.bpm = newBpm
+            dtMetronome.resetCounts() }
+    }
+    fun setBeats(beats: Int) {
+        val newBeats = beats.coerceIn(BEATS_MIN, BEATS_MAX)
+        if (newBeats != dtMetronome.beats) {
+            dtMetronome.beats = newBeats
+            dtMetronome.resetCounts()
+            // V Esto podria ser un metodo.
+            removeBeatsButtons()
+            beatsButtons.clear()
+            buildBeatsButtons()
+            updateBeatsButtons()}
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        textView = TextView(this).apply {
-            text = "Delta Time Metronome"
-            textSize = 24f
-        }
-        //findViewById<LinearLayout>(R.id.beatsHorizontalLayout).addView(textView)
 
+        // Esto se podria asignar segun una `.conf/json/db`
         dtMetronome.apply {
             bpm=120
             beats=4
@@ -106,6 +124,8 @@ class MainActivity: Activity() {
             onUpdate = { dt ->
                 this.update(dt) }
         )
+
+        // Inicializar loop en otro hilo
         Thread { dtLoop.run() }.start()
 
         // Visual beats
@@ -120,17 +140,7 @@ class MainActivity: Activity() {
             override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 val value = s?.toString()?.toIntOrNull()
-                if (value != null) {
-                    val newBeats = value.coerceIn(BEATS_MIN, BEATS_MAX)
-                    if (newBeats != dtMetronome.beats) {
-                        dtMetronome.beats = newBeats
-                        // V Esto podria ser un metodo.
-                        dtMetronome.resetCounts()
-                        removeBeatsButtons()
-                        beatsButtons.clear()
-                        buildBeatsButtons()
-                        updateBeatsButtons() }
-                    }
+                if (value != null) { setBeats(value) }
                 }
         })
         editBeats.setOnFocusChangeListener( {_, hasFocus ->
@@ -143,12 +153,7 @@ class MainActivity: Activity() {
             override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 val value = s?.toString()?.toIntOrNull()
-                if (value != null) {
-                    val newBpm = value.coerceIn(BPM_MIN, BPM_MAX)
-                    if (newBpm != dtMetronome.bpm) {
-                        dtMetronome.bpm = newBpm
-                        dtMetronome.resetCounts() }
-                    }
+                if (value != null) { setBpm(value) }
                 }
         })
         editBpm.setOnFocusChangeListener( {_, hasFocus ->
@@ -161,7 +166,7 @@ class MainActivity: Activity() {
             override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 val value = s?.toString()?.toIntOrNull()
-                if (value != null) { setFps(value.toInt()) }
+                if (value != null) { setFps(value) }
                 }
         })
         editFps.setOnFocusChangeListener( {_, hasFocus ->

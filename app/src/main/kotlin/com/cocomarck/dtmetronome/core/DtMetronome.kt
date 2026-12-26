@@ -22,7 +22,7 @@ data class MetronomeSignals(
 
 class DtMetronome() {
     // Metronomo Sin limite, ese lo asigna otra cosa. Constantes probablemente.
-    // Como no valida, si se ponen datos feos, sucede crash feo.
+    // Como no valida, si se ponen datos feos, sucede crash feo (y esta muy bien).
     // Se cuentan los beats desde `1`.
 
     // Valores establecidos
