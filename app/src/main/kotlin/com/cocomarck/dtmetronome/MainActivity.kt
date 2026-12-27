@@ -31,10 +31,10 @@ const val FPS_MAX: Int = 100
 
 class MainActivity: Activity() {
 
-    val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+    private lateinit var toneGen: ToneGenerator
 
     // core
-    private var dtMetronome: DtMetronome = DtMetronome()
+    private lateinit var dtMetronome: DtMetronome
     private lateinit var dtLoop: DtLoop
 
     // cache
@@ -77,6 +77,8 @@ class MainActivity: Activity() {
     }
 
     fun update(dt: Double) {
+        if (!dtLoop.loop) { return } // Si no hay loop, mejor no hacer nada.
+
         // Dependencias: `beatButtons` existentes.
         val signals: MetronomeSignals = dtMetronome.update(dt)
 
@@ -101,7 +103,7 @@ class MainActivity: Activity() {
     fun setFps(fps: Int) {
         val newFps = fps.coerceIn(FPS_MIN, FPS_MAX)
         if (newFps != dtLoop.fps) {
-            dtLoop.fps = newFps
+            dtLoop.fps = newFps // Asumo que jala no e hecho debug.
             dtMetronome.resetCounts() }
     }
     fun setBpm(bpm: Int) {
@@ -122,29 +124,28 @@ class MainActivity: Activity() {
             updateBeatsButtons()}
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        // Esto se podria asignar segun una `.conf/json/db`
-        dtMetronome.apply {
+    private fun initCore() {
+        // Metronome work Esto se podria asignar segun una `.conf/json/db`
+        dtMetronome = DtMetronome().apply {
             bpm=120
             beats=4
         }
         dtLoop = DtLoop(
-            initFps = FPS_MAX,
-            onUpdate = { dt -> runOnUiThread { update(dt) } }
+            initFps = FPS_MAX, onUpdate = { dt -> runOnUiThread { update(dt) } }
         )
+
+        // Audio work
+        toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
 
         // Inicializar loop en otro hilo
         Thread { dtLoop.run() }.start()
-
+    }
+    private fun initUi() {
         // Visual beats
         buildBeatsButtons()
         updateBeatsButtons()
 
         // Widget init values
-        editBeats.setText(dtMetronome.beats.toString())
         editBeats.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(
                 s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -152,12 +153,12 @@ class MainActivity: Activity() {
             override fun afterTextChanged(s: Editable?) {
                 val value = s?.toString()?.toIntOrNull()
                 if (value != null) { setBeats(value) }
-                }
+            }
         })
         editBeats.setOnFocusChangeListener( {_, hasFocus ->
             if (!hasFocus) { editBeats.setText(dtMetronome.beats.toString()) }
         })
-        editBpm.setText(dtMetronome.bpm.toString())
+
         editBpm.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(
                 s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -165,12 +166,11 @@ class MainActivity: Activity() {
             override fun afterTextChanged(s: Editable?) {
                 val value = s?.toString()?.toIntOrNull()
                 if (value != null) { setBpm(value) }
-                }
+            }
         })
         editBpm.setOnFocusChangeListener( {_, hasFocus ->
             if (!hasFocus) { editBpm.setText(dtMetronome.bpm.toString()) }
         })
-        editFps.setText(dtLoop.fps.toString())
         editFps.addTextChangedListener(object: TextWatcher {
             override fun beforeTextChanged(
                 s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -178,10 +178,29 @@ class MainActivity: Activity() {
             override fun afterTextChanged(s: Editable?) {
                 val value = s?.toString()?.toIntOrNull()
                 if (value != null) { setFps(value) }
-                }
+            }
         })
         editFps.setOnFocusChangeListener( {_, hasFocus ->
             if (!hasFocus) { editFps.setText(dtLoop.fps.toString()) }
         })
+    }
+    private fun syncUiWithModel() {
+        editBeats.setText(dtMetronome.beats.toString())
+        editFps.setText(dtLoop.fps.toString())
+        editBpm.setText(dtMetronome.bpm.toString())
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        initCore() // Dependencia de todo lo demas.
+        initUi()
+        syncUiWithModel()
+    }
+
+    override fun onDestroy() {
+        dtLoop.loop = false // Necesario para que no se duplique.
+        toneGen.release()
+        super.onDestroy()
     }
 }
