@@ -12,6 +12,8 @@ import android.text.TextWatcher
 import android.text.Editable
 import android.media.ToneGenerator
 import android.media.AudioManager
+import android.content.Context
+import android.content.SharedPreferences
 
 
 // core
@@ -28,6 +30,9 @@ const val BPM_MIN: Int = 30
 const val BPM_MAX: Int = 500
 const val FPS_MIN: Int = 30
 const val FPS_MAX: Int = 100
+const val KEY_FPS: String = "fps"
+const val KEY_BEATS: String = "beats"
+const val KEY_BPM: String = "bpm"
 
 class MainActivity: Activity() {
 
@@ -100,6 +105,7 @@ class MainActivity: Activity() {
         }
     }
 
+    // Change config
     fun setFps(fps: Int) {
         val newFps = fps.coerceIn(FPS_MIN, FPS_MAX)
         if (newFps != dtLoop.fps) {
@@ -124,15 +130,20 @@ class MainActivity: Activity() {
             updateBeatsButtons()}
     }
 
+    // init helpers
     private fun initCore() {
+        // Preferencias
+        // Se usa muy sencillo, si existe data, la usa, si no no.
+        val prefs: SharedPreferences = getPreferences(Context.MODE_PRIVATE)
+
         // Metronome work Esto se podria asignar segun una `.conf/json/db`
         dtMetronome = DtMetronome().apply {
-            bpm=120
-            beats=4
+            bpm = prefs.getInt(KEY_BPM, 120).coerceIn(BPM_MIN, BPM_MAX)
+            beats = prefs.getInt(KEY_BEATS, 4).coerceIn(BEATS_MIN, BEATS_MAX)
         }
         dtLoop = DtLoop(
-            initFps = FPS_MAX, onUpdate = { dt -> runOnUiThread { update(dt) } }
-        )
+            initFps = prefs.getInt(KEY_FPS,FPS_MAX).coerceIn(FPS_MIN, FPS_MAX),
+            onUpdate = { dt -> runOnUiThread { update(dt) } } )
 
         // Audio work
         toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
@@ -184,12 +195,15 @@ class MainActivity: Activity() {
             if (!hasFocus) { editFps.setText(dtLoop.fps.toString()) }
         })
     }
+
+    // helpers
     private fun syncUiWithModel() {
         editBeats.setText(dtMetronome.beats.toString())
         editFps.setText(dtLoop.fps.toString())
         editBpm.setText(dtMetronome.bpm.toString())
     }
 
+    // Remplazadotes
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -202,5 +216,14 @@ class MainActivity: Activity() {
         dtLoop.loop = false // Necesario para que no se duplique.
         toneGen.release()
         super.onDestroy()
+    }
+    override fun onPause() {
+        val prefs: SharedPreferences = getPreferences(Context.MODE_PRIVATE)
+        prefs.edit()
+            .putInt(KEY_BPM, dtMetronome.bpm)
+            .putInt(KEY_BEATS, dtMetronome.beats)
+            .putInt(KEY_FPS, dtLoop.fps)
+            .apply()
+        super.onPause()
     }
 }
