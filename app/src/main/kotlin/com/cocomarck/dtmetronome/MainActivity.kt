@@ -4,6 +4,8 @@ import android.app.Activity
 import android.os.Bundle
 import android.widget.TextView
 import android.widget.ImageButton
+import android.widget.ToggleButton
+import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.EditText
 import android.widget.ImageView
@@ -33,6 +35,7 @@ const val FPS_MAX: Int = 100
 const val KEY_FPS: String = "fps"
 const val KEY_BEATS: String = "beats"
 const val KEY_BPM: String = "bpm"
+const val KEY_EMPHASIS: String = "emphasis"
 
 class MainActivity: Activity() {
 
@@ -41,6 +44,7 @@ class MainActivity: Activity() {
     // core
     private lateinit var dtMetronome: DtMetronome
     private lateinit var dtLoop: DtLoop
+    private var emphasis: Boolean = true
 
     // cache
     private var beatsButtons: MutableList<ImageButton> = mutableListOf()
@@ -51,6 +55,9 @@ class MainActivity: Activity() {
     private val editFps: EditText get() = findViewById<EditText>(R.id.editFps)
     private val beatsHorizontalLayout: LinearLayout
         get() = findViewById<LinearLayout>(R.id.beatsHorizontalLayout)
+    private val startButton: ToggleButton get() = findViewById<ToggleButton>(R.id.startButton)
+    private val emphasisButton: ToggleButton get() =
+        findViewById<ToggleButton>(R.id.emphasisButton)
 
     // Funciones
     private fun buildBeatsButtons() {
@@ -58,7 +65,7 @@ class MainActivity: Activity() {
         for (i: Int in 1..dtMetronome.beats){
             val button = ImageButton(this)
             button.apply{
-                setImageResource( R.drawable.button_off )
+                setImageResource( R.drawable.shape_gray )
                 background = null
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 adjustViewBounds = true
@@ -75,8 +82,9 @@ class MainActivity: Activity() {
         // Que este agregado el recurso en onCreate
         for (i: ImageButton in beatsButtons){
             beatsHorizontalLayout.removeView(i) }
+        beatsButtons.clear()
     }
-    private fun updateBeatsButtons(){
+    private fun viewBeatsButtons(){
         for (i: ImageButton in beatsButtons){
             beatsHorizontalLayout.addView(i) }
     }
@@ -92,15 +100,22 @@ class MainActivity: Activity() {
             for (i: Int in 1..beatsButtons.size) {
                 // Necesario que los resource de botones sean del mismo size xy.
                 val button: ImageButton = beatsButtons[i-1]
+
                 if (i == signals.beat) {
-                    button.setImageResource(R.drawable.button_on) }
+                    if (emphasis && signals.isFirstBeat) {
+                        button.setImageResource(R.drawable.shape_red) }
+                    else if (
+                        signals.isAnotherBeat || signals.isLastBeat ||
+                        (!emphasis && signals.isFirstBeat) ) {
+                        button.setImageResource(R.drawable.shape_green) }
+                    }
                 else {
-                    button.setImageResource(R.drawable.button_off) } }
+                    button.setImageResource(R.drawable.shape_gray) } }
         }
         // Sonido
         if (signals.firstStepOfBeat) {
             var soundId: Int = ToneGenerator.TONE_DTMF_1
-            if (signals.isFirstBeat) { soundId = ToneGenerator.TONE_DTMF_D }
+            if (signals.isFirstBeat && emphasis) { soundId = ToneGenerator.TONE_DTMF_D }
             toneGen.startTone(soundId, 50)
         }
     }
@@ -125,9 +140,8 @@ class MainActivity: Activity() {
             dtMetronome.resetCounts()
             // V Esto podria ser un metodo.
             removeBeatsButtons()
-            beatsButtons.clear()
             buildBeatsButtons()
-            updateBeatsButtons()}
+            viewBeatsButtons()}
     }
 
     // init helpers
@@ -143,7 +157,10 @@ class MainActivity: Activity() {
         }
         dtLoop = DtLoop(
             initFps = prefs.getInt(KEY_FPS,FPS_MAX).coerceIn(FPS_MIN, FPS_MAX),
-            onUpdate = { dt -> runOnUiThread { update(dt) } } )
+            onUpdate = { dt -> runOnUiThread { update(dt) } } ).apply {
+            paused = true }
+
+        emphasis = prefs.getBoolean(KEY_EMPHASIS, true)
 
         // Audio work
         toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
@@ -154,9 +171,9 @@ class MainActivity: Activity() {
     private fun initUi() {
         // Visual beats
         buildBeatsButtons()
-        updateBeatsButtons()
+        viewBeatsButtons()
 
-        // Widget init values
+        // Widget init values | Edits
         editBeats.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(
                 s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -194,6 +211,23 @@ class MainActivity: Activity() {
         editFps.setOnFocusChangeListener( {_, hasFocus ->
             if (!hasFocus) { editFps.setText(dtLoop.fps.toString()) }
         })
+
+        // Widget init values | ToggleButtons
+        startButton.isChecked = !dtLoop.paused
+        startButton.setOnCheckedChangeListener { _, isChecked ->
+            dtLoop.paused = !isChecked
+            if (dtLoop.paused) {
+                dtMetronome.resetCounts()
+                removeBeatsButtons()
+                buildBeatsButtons()
+                viewBeatsButtons() }
+        }
+        startButton.setOnFocusChangeListener{ _, hasFocus ->
+            if (!hasFocus) { startButton.isChecked = !dtLoop.paused }
+        }
+        emphasisButton.isChecked = emphasis
+        emphasisButton.setOnCheckedChangeListener{ _, isChecked ->
+            emphasis = isChecked }
     }
 
     // helpers
@@ -223,6 +257,7 @@ class MainActivity: Activity() {
             .putInt(KEY_BPM, dtMetronome.bpm)
             .putInt(KEY_BEATS, dtMetronome.beats)
             .putInt(KEY_FPS, dtLoop.fps)
+            .putBoolean(KEY_EMPHASIS, emphasis)
             .apply()
         super.onPause()
     }

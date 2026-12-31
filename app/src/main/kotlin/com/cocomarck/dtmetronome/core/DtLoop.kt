@@ -11,6 +11,7 @@ class DtLoop(
     @Volatile private var _frameDuration: Long = 0L
     private var lastTime: Long = 0L
     @Volatile var loop: Boolean = true
+    @Volatile var paused: Boolean = false
 
     // Propiedades
     @Volatile var fps: Int = 1
@@ -28,6 +29,10 @@ class DtLoop(
     fun run() {
         lastTime = System.nanoTime()
         while (loop) {
+            if (paused) {
+                LockSupport.parkNanos(50_000_000L) // Wait para evitar locura.
+                lastTime = System.nanoTime()
+                continue }
             val frameStart: Long = System.nanoTime()
             val dt: Double = (frameStart -lastTime) / 1_000_000_000.0
             lastTime = frameStart

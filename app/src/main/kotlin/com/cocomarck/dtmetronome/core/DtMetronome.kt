@@ -79,11 +79,10 @@ class DtMetronome() {
         // En que tempo va
         var isFirst: Boolean = false
         var isLast: Boolean = false
-        var isAnother: Boolean = false
         if (firstStep) {
             isFirst = currentBeat == 1
-            isLast = currentBeat == beats
-            isAnother = isFirst == true || isLast == true }
+            isLast = currentBeat == beats }
+        val isAnother: Boolean = (!isFirst && !isLast)
 
         // Un paso antes de la barra
         var stepBeforeTheBar: Boolean = false
